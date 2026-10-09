@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_repository.dart';
+
+class Destino {
+  const Destino(
+    this.ruta,
+    this.etiqueta,
+    this.icono,
+    this.iconoActivo, {
+    this.soloAdmin = false,
+  });
+  final String ruta;
+  final String etiqueta;
+  final IconData icono;
+  final IconData iconoActivo;
+
+  /// Lo que maneja el dinero o la configuración del negocio no se ofrece a recepción.
+  final bool soloAdmin;
+}
+
+/// Única lista de destinos: el menú y la protección de rutas del router salen de aquí,
+/// así un módulo nuevo se agrega en un solo lugar y no queda visible sin estar protegido.
+const destinos = [
+  Destino('/', 'Inicio', Icons.home_outlined, Icons.home),
+  Destino(
+    '/agenda',
+    'Agenda',
+    Icons.calendar_month_outlined,
+    Icons.calendar_month,
+  ),
+  Destino('/clientes', 'Clientes', Icons.contacts_outlined, Icons.contacts),
+  Destino('/servicios', 'Servicios', Icons.spa_outlined, Icons.spa),
+  Destino(
+    '/cabinas',
+    'Cabinas',
+    Icons.meeting_room_outlined,
+    Icons.meeting_room,
+  ),
+  Destino('/masajistas', 'Masajistas', Icons.groups_outlined, Icons.groups),
+  Destino(
+    '/reportes',
+    'Reportes',
+    Icons.bar_chart_outlined,
+    Icons.bar_chart,
+    soloAdmin: true,
+  ),
+];
+
+/// Marco común de las pantallas con sesión: barra superior y navegación lateral (tablet y
+/// escritorio) o inferior (teléfono), con los mismos destinos.
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key, required this.ubicacion, required this.child});
+
+  final String ubicacion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = ref.watch(sesionProvider);
+    final ancho = MediaQuery.sizeOf(context).width;
+    final lateral = ancho >= 720;
+    final visibles = [
+      for (final d in destinos)
+        if (!d.soloAdmin || (perfil?.esAdministrador ?? false)) d,
+    ];
+    final i = visibles.indexWhere(
+      (d) => d.ruta != '/' && ubicacion.startsWith(d.ruta),
+    );
+    final indice = i == -1 ? 0 : i;
+
+    void ir(int n) => context.go(visibles[n].ruta);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Patzoa'),
+        actions: [
+          if (perfil != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Center(child: Text(perfil.rol.etiqueta)),
+            ),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: const Icon(Icons.logout),
+            onPressed: () => ref.read(sesionProvider.notifier).cerrar(),
+          ),
+        ],
+      ),
+      body: lateral
+          ? Row(
+              children: [
+                NavigationRail(
+                  extended: ancho >= 1200,
+                  selectedIndex: indice,
+                  onDestinationSelected: ir,
+                  labelType: ancho >= 1200
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  destinations: [
+                    for (final d in visibles)
+                      NavigationRailDestination(
+                        icon: Icon(d.icono),
+                        selectedIcon: Icon(d.iconoActivo),
+                        label: Text(d.etiqueta),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: child),
+              ],
+            )
+          : child,
+      bottomNavigationBar: lateral
+          ? null
+          : NavigationBar(
+              selectedIndex: indice,
+              onDestinationSelected: ir,
+              destinations: [
+                for (final d in visibles)
+                  NavigationDestination(
+                    icon: Icon(d.icono),
+                    selectedIcon: Icon(d.iconoActivo),
+                    label: d.etiqueta,
+                  ),
+              ],
+            ),
+    );
+  }
+}
