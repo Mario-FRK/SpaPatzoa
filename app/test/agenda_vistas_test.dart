@@ -179,8 +179,8 @@ void main() {
       expect(find.text('9 reservas'), findsOneWidget); // el lunes
       expect(find.text('mar 13'), findsOneWidget);
       expect(find.text('sáb 17'), findsOneWidget);
-      // El domingo está cerrado y sin reservas: no ocupa una columna.
-      expect(find.text('dom 18'), findsNothing);
+      // Abre todos los días: el domingo también es una columna.
+      expect(find.text('dom 18'), findsOneWidget);
       expect(find.text('Cabina 1'), findsNothing); // no hay columnas por cabina
       expect(find.text('Masaje Relajante'), findsOneWidget);
       expect(find.text('9 reservas en la semana'), findsNothing); // el resumen lleva más texto

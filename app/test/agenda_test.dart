@@ -58,7 +58,7 @@ void main() {
       expect(find.text('9 reservas · 1 sin masajista asignada'), findsOneWidget);
     });
 
-    testWidgets('cambiar de día: el siguiente está vacío y el domingo avisa que está cerrado', (t) async {
+    testWidgets('cambiar de día: el siguiente está vacío; el domingo ya no está cerrado (abre diario)', (t) async {
       await _abrir(t);
       await t.tap(find.byTooltip('Día siguiente'));
       await t.pumpAndSettle();
@@ -71,7 +71,8 @@ void main() {
 
       await t.tap(find.byTooltip('Día anterior')); // domingo 11
       await t.pumpAndSettle();
-      expect(find.text('Cerrado los domingos'), findsOneWidget);
+      expect(find.text('Cerrado ese día'), findsNothing);
+      expect(find.text('Sin reservas este día. Toca un horario para agregar una.'), findsOneWidget);
     });
 
     testWidgets('el administrador también ve la agenda', (t) async {

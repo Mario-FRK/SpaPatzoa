@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/env.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import 'auth_repository.dart';
@@ -41,6 +42,9 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       // Al cambiar la sesión el router redirige solo; no se navega desde aquí.
     } on CredencialesInvalidas catch (e) {
       if (mounted) setState(() => _error = e.toString());
+    } catch (_) {
+      // Sin red o servidor caído: se dice, en vez de quedarse "cargando" o sin respuesta.
+      if (mounted) setState(() => _error = 'No se pudo conectar. Revisa tu internet e inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
@@ -71,9 +75,29 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
+                // Si se arrancó sin env.json, que se vea: así nadie busca su cuenta real en una app que no
+                // está conectada a la base (pasaba al lanzar con el botón de play sin la configuración).
+                if (!Env.configurado) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.science_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Modo de prueba, sin base de datos. Entra con admin o recep, contraseña 123.',
+                          style: context.metaStyle,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 AppTextField(
-                  label: 'Usuario',
+                  // Con la base real se entra con el correo; en modo de prueba, con "admin" o "recep".
+                  label: Env.configurado ? 'Correo' : 'Usuario',
                   icon: Icons.person_outline,
+                  keyboardType: Env.configurado ? TextInputType.emailAddress : null,
                   controller: _usuario,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.username],

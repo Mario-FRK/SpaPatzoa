@@ -309,7 +309,7 @@ class _Cabecera extends StatelessWidget {
                 icon: const Icon(Icons.calendar_month_outlined),
                 label: Text(titulo, style: context.sectionTitle),
               ),
-              if (cerrado) const Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Cerrado los domingos')),
+              if (cerrado) const Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Cerrado ese día')),
               const SizedBox(width: 8),
               SegmentedButton<VistaAgenda>(
                 showSelectedIcon: false,

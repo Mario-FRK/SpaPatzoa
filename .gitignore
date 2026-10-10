@@ -1,0 +1,4 @@
+# Dependencias de las herramientas de prueba (se reinstalan con npm install)
+tools/node_modules/
+# Configuración con llaves de Supabase: nunca va al repositorio
+app/env.json

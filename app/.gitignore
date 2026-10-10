@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Llaves del proyecto Supabase (nunca se comparten ni se suben)
+env.json

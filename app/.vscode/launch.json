@@ -1,0 +1,18 @@
+{
+  // El botón de play (F5) arranca CON la conexión a Supabase. Sin --dart-define-from-file la app
+  // entra en modo de prueba (admin/recep, contraseña 123) y no usa la base real.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Patzoa (con Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "args": ["--dart-define-from-file=env.json"]
+    },
+    {
+      "name": "Patzoa (modo de prueba, sin base)",
+      "request": "launch",
+      "type": "dart"
+    }
+  ]
+}

@@ -9,9 +9,10 @@ import '../../features/cabinas/cabinas_page.dart';
 import '../../features/clientes/clientes_page.dart';
 import '../../features/home/home_page.dart';
 import '../../features/masajistas/masajistas_page.dart';
+import '../../features/reportes/reportes_page.dart';
 import '../../features/servicios/servicios_page.dart';
+import '../../features/usuarios/usuarios_page.dart';
 import '../widgets/app_shell.dart';
-import '../widgets/pendiente_page.dart';
 
 /// Avisa al router cuando cambia la sesión, para que reevalúe a dónde mandar al usuario.
 class _RouterRefresh extends ChangeNotifier {
@@ -65,9 +66,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/reportes',
-            builder: (_, _) =>
-                const PendientePage(titulo: 'Reportes', icono: Icons.bar_chart),
+            builder: (_, _) => const ReportesPage(),
           ),
+          GoRoute(path: '/usuarios', builder: (_, _) => const UsuariosPage()),
         ],
       ),
     ],

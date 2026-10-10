@@ -2,7 +2,7 @@ import '../servicios/modelos_servicio.dart';
 import 'modelos_reserva.dart';
 
 /// Horario del negocio. Constantes a propósito: aún no hay pantalla de configuración, y así
-/// el supuesto queda en un solo lugar a la vista (lunes a sábado, 10:00 a 18:00).
+/// el supuesto queda en un solo lugar a la vista (todos los días, 10:00 a 18:00).
 abstract class Horario {
   static const aperturaMin = 10 * 60;
   static const cierreMin = 18 * 60;
@@ -11,8 +11,9 @@ abstract class Horario {
   /// (decisión de Mario). Más allá de eso, no se agenda.
   static const toleranciaCierreMin = 20;
 
-  /// ISO: 1 = lunes ... 7 = domingo. Los domingos está cerrado.
-  static const diasAbiertos = {1, 2, 3, 4, 5, 6};
+  /// ISO: 1 = lunes ... 7 = domingo. Abre todos los días; si un día cierra (festivo, descanso), se quita de aquí
+  /// y de la función horario_negocio() de la base (db/04_reservas.sql).
+  static const diasAbiertos = {1, 2, 3, 4, 5, 6, 7};
 
   static int minutosDelDia(DateTime f) => f.hour * 60 + f.minute;
 }
@@ -72,6 +73,7 @@ List<Conflicto> validarPartida(
   Iterable<Partida> hermanas = const [],
   String Function(String id)? nombreCabina,
   String Function(String id)? nombrePersonal,
+  Set<int> diasAbiertos = Horario.diasAbiertos,
 }) {
   final cab = nombreCabina ?? (id) => id;
   final per = nombrePersonal ?? (id) => id;
@@ -168,8 +170,8 @@ List<Conflicto> validarPartida(
   // La limpieza puede pasarse sin problema. Si el servicio termina hasta 20 min después del
   // cierre se permite, pero con doble confirmación.
   final mismoDia = nueva.inicio.year == nueva.fin.year && nueva.inicio.month == nueva.fin.month && nueva.inicio.day == nueva.fin.day;
-  if (!Horario.diasAbiertos.contains(nueva.inicio.weekday)) {
-    conflictos.add(const Conflicto(TipoConflicto.fueraDeHorario, 'El spa está cerrado ese día (abre de lunes a sábado)'));
+  if (!diasAbiertos.contains(nueva.inicio.weekday)) {
+    conflictos.add(const Conflicto(TipoConflicto.fueraDeHorario, 'El spa está cerrado ese día'));
   } else if (!mismoDia || Horario.minutosDelDia(nueva.inicio) < Horario.aperturaMin) {
     conflictos.add(const Conflicto(TipoConflicto.fueraDeHorario, 'Antes del horario de atención (abre a las 10:00)'));
   } else {
@@ -213,9 +215,10 @@ List<Hueco> huecosDelDia(
   int personas = 1,
   int cabinasNecesarias = 1,
   int pasoMin = 15,
+  Set<int> diasAbiertos = Horario.diasAbiertos,
 }) {
   final resultado = <Hueco>[];
-  if (!Horario.diasAbiertos.contains(dia.weekday)) return resultado;
+  if (!diasAbiertos.contains(dia.weekday)) return resultado;
   final base = DateTime(dia.year, dia.month, dia.day);
   for (var m = Horario.aperturaMin; m + servicio.duracionMin <= Horario.cierreMin; m += pasoMin) {
     final inicio = base.add(Duration(minutes: m));

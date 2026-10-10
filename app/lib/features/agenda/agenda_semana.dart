@@ -17,7 +17,7 @@ const _anchoMinDia = 130.0;
 
 double _y(int minutoDelDia) => (minutoDelDia - Horario.aperturaMin) * _ppm;
 
-/// Semana de lunes a sábado (y el domingo solo si ese domingo tiene reservas): cada día es una
+/// Semana de lunes a domingo (un día CERRADO solo se muestra si, aun así, tiene reservas): cada día es una
 /// columna con sus reservas a su altura de reloj. Las que coinciden en el tiempo (en cabinas
 /// distintas) van una al lado de la otra. Tocar el encabezado de un día abre su vista de día.
 class VistaSemana extends StatelessWidget {
@@ -51,8 +51,8 @@ class VistaSemana extends StatelessWidget {
   Widget build(BuildContext context) {
     final todos = [for (var i = 0; i < 7; i++) DateTime(lunes.year, lunes.month, lunes.day + i)];
     final piezasPorDia = {for (final d in todos) d: _piezasDe(d)};
-    // El domingo está cerrado: solo se muestra si, aun así, hay algo agendado.
-    final dias = [for (final d in todos) if (d.weekday != DateTime.sunday || piezasPorDia[d]!.isNotEmpty) d];
+    // Un día cerrado solo se muestra si, aun así, hay algo agendado.
+    final dias = [for (final d in todos) if (Horario.diasAbiertos.contains(d.weekday) || piezasPorDia[d]!.isNotEmpty) d];
 
     return LayoutBuilder(
       builder: (context, c) {

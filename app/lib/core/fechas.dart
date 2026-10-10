@@ -107,6 +107,9 @@ const _mesesCortos = [
 ];
 const diasCortos = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 
+/// "12 oct" (para ejes de gráficas y mensajes cortos).
+String formatearDiaCorto(DateTime f) => '${f.day} ${_mesesCortos[f.month - 1]}';
+
 /// "28 sep – 4 oct 2026" (o "5 – 11 oct 2026" si es el mismo mes).
 String formatearSemana(DateTime lunes) {
   final fin = DateTime(lunes.year, lunes.month, lunes.day + 6);

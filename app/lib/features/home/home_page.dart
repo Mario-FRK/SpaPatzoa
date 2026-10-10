@@ -91,7 +91,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return LayoutBuilder(
       builder: (context, c) {
-        final ancho = c.maxWidth >= 980;
+        final ancho = c.maxWidth >= 860;
         final colaW = _Cola(items: cola, nombres: nombres, pagos: pagos, ahora: _ahora);
         final lateral = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,11 +298,20 @@ class _Seccion extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          // Título y botones en una línea si caben; si la columna es angosta (tablet, teléfono), los botones bajan.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 8,
             children: [
-              Icon(icono, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text(titulo, style: context.sectionTitle)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icono, size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(titulo, style: context.sectionTitle)),
+                ],
+              ),
               ?acciones,
             ],
           ),

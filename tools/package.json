@@ -1,0 +1,10 @@
+{
+  "name": "spa-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas de los scripts SQL del spa con PGlite (ver pglite_harness.mjs)",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.8"
+  }
+}

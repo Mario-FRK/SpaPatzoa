@@ -234,9 +234,14 @@ void main() {
       expect(c.any((x) => x.esDuro), isTrue);
     });
 
-    test('el domingo está cerrado y no se agenda', () {
+    test('abre todos los días: el domingo sí se agenda', () {
       final domingo = _p('Shiatsu', DateTime(2026, 10, 11, 11));
-      final c = validarPartida(domingo, const []);
+      expect(validarPartida(domingo, const []), isEmpty);
+    });
+
+    test('un día CERRADO (por ejemplo un festivo que se quite de la lista) no se agenda', () {
+      final domingo = _p('Shiatsu', DateTime(2026, 10, 11, 11));
+      final c = validarPartida(domingo, const [], diasAbiertos: const {1, 2, 3, 4, 5, 6});
       expect(c.single.mensaje, contains('cerrado'));
       expect(c.single.esDuro, isTrue);
     });
@@ -312,9 +317,12 @@ void main() {
       expect(h.last.inicio, _a(16)); // 120 min: 16:00 a 18:00
     });
 
-    test('el domingo no hay huecos', () {
-      final h = huecosDelDia(shiatsu, DateTime(2026, 10, 11), cabinasActivas: cabinas, existentes: const []);
-      expect(h, isEmpty);
+    test('el domingo hay huecos; un día cerrado no tiene', () {
+      final abierto = huecosDelDia(shiatsu, DateTime(2026, 10, 11), cabinasActivas: cabinas, existentes: const []);
+      expect(abierto, isNotEmpty);
+      final cerrado = huecosDelDia(shiatsu, DateTime(2026, 10, 11),
+          cabinasActivas: cabinas, existentes: const [], diasAbiertos: const {1, 2, 3, 4, 5, 6});
+      expect(cerrado, isEmpty);
     });
 
     test('temazcal: ofrece horas libres y respeta el cupo de la sesión', () {

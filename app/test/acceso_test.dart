@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Reportes'), findsOneWidget);
     c.read(routerProvider).go('/reportes');
     await t.pumpAndSettle();
-    expect(find.text('Este módulo se construye en un paso próximo.'), findsOneWidget);
+    expect(find.text('Servicios atendidos'), findsOneWidget);
   });
 
   testWidgets('recepción no ve Reportes y la ruta escrita a mano la regresa al inicio', (t) async {

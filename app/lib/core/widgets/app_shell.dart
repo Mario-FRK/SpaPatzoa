@@ -47,6 +47,13 @@ const destinos = [
     Icons.bar_chart,
     soloAdmin: true,
   ),
+  Destino(
+    '/usuarios',
+    'Usuarios',
+    Icons.manage_accounts_outlined,
+    Icons.manage_accounts,
+    soloAdmin: true,
+  ),
 ];
 
 /// Marco común de las pantallas con sesión: barra superior y navegación lateral (tablet y
@@ -113,20 +120,61 @@ class AppShell extends ConsumerWidget {
               ],
             )
           : child,
-      bottomNavigationBar: lateral
-          ? null
-          : NavigationBar(
-              selectedIndex: indice,
-              onDestinationSelected: ir,
-              destinations: [
-                for (final d in visibles)
-                  NavigationDestination(
-                    icon: Icon(d.icono),
-                    selectedIcon: Icon(d.iconoActivo),
-                    label: d.etiqueta,
+      bottomNavigationBar: lateral ? null : _menuTelefono(context, visibles, indice, ir),
+    );
+  }
+
+  /// Destinos fijos en la barra del teléfono; el resto va en "Más". Siete u ocho iconos no caben
+  /// en 393 px (iPhone 16) con etiqueta legible ni con un dedo que acierte.
+  static const _fijosEnTelefono = 4;
+
+  Widget _menuTelefono(BuildContext context, List<Destino> visibles, int indice, void Function(int) ir) {
+    if (visibles.length <= _fijosEnTelefono + 1) {
+      return NavigationBar(
+        selectedIndex: indice,
+        onDestinationSelected: ir,
+        destinations: [
+          for (final d in visibles)
+            NavigationDestination(icon: Icon(d.icono), selectedIcon: Icon(d.iconoActivo), label: d.etiqueta),
+        ],
+      );
+    }
+    final masIndice = _fijosEnTelefono;
+    return NavigationBar(
+      // Si la pantalla actual vive dentro de "Más", ese botón se ve elegido.
+      selectedIndex: indice < _fijosEnTelefono ? indice : masIndice,
+      onDestinationSelected: (n) async {
+        if (n < _fijosEnTelefono) return ir(n);
+        final elegido = await showModalBottomSheet<int>(
+          context: context,
+          showDragHandle: true,
+          builder: (_) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var k = _fijosEnTelefono; k < visibles.length; k++)
+                  ListTile(
+                    key: ValueKey('mas-${visibles[k].ruta}'),
+                    leading: Icon(k == indice ? visibles[k].iconoActivo : visibles[k].icono),
+                    title: Text(visibles[k].etiqueta),
+                    selected: k == indice,
+                    onTap: () => Navigator.of(context).pop(k),
                   ),
               ],
             ),
+          ),
+        );
+        if (elegido != null) ir(elegido);
+      },
+      destinations: [
+        for (var k = 0; k < _fijosEnTelefono; k++)
+          NavigationDestination(
+            icon: Icon(visibles[k].icono),
+            selectedIcon: Icon(visibles[k].iconoActivo),
+            label: visibles[k].etiqueta,
+          ),
+        const NavigationDestination(icon: Icon(Icons.more_horiz), label: 'Más'),
+      ],
     );
   }
 }

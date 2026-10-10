@@ -1,0 +1,19 @@
+{
+  // Igual que app/.vscode/launch.json, para quien abre la carpeta Spa en VS Code en vez de Spa/app.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Patzoa (con Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "args": ["--dart-define-from-file=env.json"]
+    },
+    {
+      "name": "Patzoa (modo de prueba, sin base)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app"
+    }
+  ]
+}

@@ -6,9 +6,13 @@ import 'modelos_auth.dart';
 /// Credenciales incorrectas. Un mismo mensaje para "no existe" y "contraseña mala":
 /// distinguirlos le diría a un extraño qué usuarios están registrados.
 class CredencialesInvalidas implements Exception {
-  const CredencialesInvalidas();
+  const CredencialesInvalidas([this.mensaje = 'Usuario o contraseña incorrectos']);
+
+  /// Casi siempre el genérico; cambia solo cuando la persona SÍ acertó pero su cuenta está desactivada
+  /// (ahí ya no hay nada que ocultar y decirlo evita llamadas a la administradora sin saber por qué).
+  final String mensaje;
   @override
-  String toString() => 'Usuario o contraseña incorrectos';
+  String toString() => mensaje;
 }
 
 /// Contrato de autenticación. La app solo conoce esta interfaz; hoy la cumple un repositorio
