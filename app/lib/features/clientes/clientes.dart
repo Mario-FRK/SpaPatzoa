@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/refrescable.dart';
+
 import '../../core/formato.dart';
 
 /// Cómo se enteró del spa. Sirve para saber qué canales traen clientes.
@@ -231,10 +233,12 @@ final clientesRepositoryProvider = Provider<ClientesRepository>(
 /// "Ahora" como proveedor para poder fijarlo en las pruebas (filtro de cumpleaños del mes).
 final ahoraProvider = Provider<DateTime>((ref) => DateTime.now());
 
-class ClientesNotifier extends AsyncNotifier<List<Cliente>> {
+class ClientesNotifier extends AsyncNotifier<List<Cliente>> with Refrescable<List<Cliente>> {
   @override
-  Future<List<Cliente>> build() =>
-      ref.read(clientesRepositoryProvider).listar();
+  Future<List<Cliente>> build() => leer();
+
+  @override
+  Future<List<Cliente>> leer() => ref.read(clientesRepositoryProvider).listar();
 
   Future<void> guardar(Cliente cliente) async {
     final repo = ref.read(clientesRepositoryProvider);

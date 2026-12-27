@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/refrescable.dart';
+
 import '../agenda/modelos_reserva.dart';
 import '../agenda/reservas_repository.dart';
 import '../clientes/clientes.dart' show ahoraProvider;
@@ -209,9 +211,12 @@ final movimientosRepositoryProvider = Provider<MovimientosRepository>((ref) {
   );
 });
 
-class MovimientosNotifier extends AsyncNotifier<List<Movimiento>> {
+class MovimientosNotifier extends AsyncNotifier<List<Movimiento>> with Refrescable<List<Movimiento>> {
   @override
-  Future<List<Movimiento>> build() => ref.read(movimientosRepositoryProvider).listar();
+  Future<List<Movimiento>> build() => leer();
+
+  @override
+  Future<List<Movimiento>> leer() => ref.read(movimientosRepositoryProvider).listar();
 
   Future<void> registrar(Movimiento movimiento, {required int totalCentavos}) async {
     final repo = ref.read(movimientosRepositoryProvider);

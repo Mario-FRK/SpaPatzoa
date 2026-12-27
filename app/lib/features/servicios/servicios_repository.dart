@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/refrescable.dart';
+
 import '../../core/formato.dart';
 import 'modelos_servicio.dart';
 import 'servicios_iniciales.dart';
@@ -52,10 +54,12 @@ final serviciosRepositoryProvider = Provider<ServiciosRepository>(
   (ref) => ServiciosRepositoryFalso(),
 );
 
-class ServiciosNotifier extends AsyncNotifier<List<Servicio>> {
+class ServiciosNotifier extends AsyncNotifier<List<Servicio>> with Refrescable<List<Servicio>> {
   @override
-  Future<List<Servicio>> build() =>
-      ref.read(serviciosRepositoryProvider).listar();
+  Future<List<Servicio>> build() => leer();
+
+  @override
+  Future<List<Servicio>> leer() => ref.read(serviciosRepositoryProvider).listar();
 
   Future<void> guardar(Servicio servicio) async {
     final repo = ref.read(serviciosRepositoryProvider);

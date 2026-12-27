@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/refrescable.dart';
+
 import '../../core/formato.dart';
 
 /// Una cabina doble del spa. Cada reserva ocupa una completa (no se comparte entre clientes);
@@ -77,9 +79,12 @@ final cabinasRepositoryProvider = Provider<CabinasRepository>(
   (ref) => CabinasRepositoryFalso(),
 );
 
-class CabinasNotifier extends AsyncNotifier<List<Cabina>> {
+class CabinasNotifier extends AsyncNotifier<List<Cabina>> with Refrescable<List<Cabina>> {
   @override
-  Future<List<Cabina>> build() => ref.read(cabinasRepositoryProvider).listar();
+  Future<List<Cabina>> build() => leer();
+
+  @override
+  Future<List<Cabina>> leer() => ref.read(cabinasRepositoryProvider).listar();
 
   Future<void> guardar(Cabina cabina) async {
     final repo = ref.read(cabinasRepositoryProvider);

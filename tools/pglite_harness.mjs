@@ -32,7 +32,7 @@ import path from 'path';
 export async function crearBase(dir) {
   const db = new PGlite({ extensions: { btree_gist, unaccent, pg_trgm } });
   await db.exec(`
-    create role anon nologin; create role authenticated nologin;
+    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth; create schema extensions; create schema storage;
     grant usage on schema public, auth, extensions, storage to anon, authenticated;
     create table auth.users (id uuid primary key, email text);

@@ -50,10 +50,10 @@ class AuthRepositorySupabase implements AuthRepository {
     final u = _c.auth.currentUser;
     if (u == null || u.id != id) return null;
     try {
-      return await _perfilActivo(id);
+      // Con tope de tiempo: una red que no responde no debe dejar la pantalla en blanco.
+      return await _perfilActivo(id).timeout(const Duration(seconds: 8));
     } catch (_) {
-      // Sin red al arrancar: se pide entrar de nuevo en vez de dejar la app trabada.
-      return null;
+      throw const SinConexion();
     }
   }
 

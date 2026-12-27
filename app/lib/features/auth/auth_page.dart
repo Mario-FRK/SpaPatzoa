@@ -140,6 +140,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   onPressed: _entrar,
                   loading: _cargando,
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  '¿Olvidaste tu contraseña? La administradora te pone una nueva en «Usuarios».',
+                  style: context.metaStyle,
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),

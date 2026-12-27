@@ -14,6 +14,7 @@ Scripts numerados: se corren **en orden**, cada uno una sola vez, en el **SQL Ed
 | 07 | `07_rls.sql` | Seguridad: quién puede ver y escribir qué |
 | 08 | `08_datos_iniciales.sql` | Los 40 servicios, 4 cabinas y personal de prueba (**generado** desde la app) |
 | 09 | `09_horario_diario.sql` | El spa abre todos los días; el horario queda en `horario_negocio()` (se genera con `tools/generar_09.mjs`) |
+| 10 | `10_permisos_funcion.sql` | Permiso para que la función `admin-usuarios` guarde el perfil de cada cuenta nueva |
 
 ## Después de los scripts: la primera administradora
 1. En Supabase: **Authentication → Users → Add user** → correo y contraseña de la administradora

@@ -17,18 +17,27 @@ const cors = {
 const responder = (estado: number, cuerpo: Record<string, unknown>) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+// Supabase está cambiando de llaves: los proyectos nuevos las traen en un JSON; los anteriores, sueltas.
+const llave = (variableNueva: string, variableVieja: string): string => {
+  try {
+    const d = JSON.parse(Deno.env.get(variableNueva) ?? '{}');
+    if (typeof d.default === 'string') return d.default;
+  } catch { /* formato inesperado: se usa la anterior */ }
+  return Deno.env.get(variableVieja)!;
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return responder(405, { error: 'Método no permitido' });
 
   const url = Deno.env.get('SUPABASE_URL')!;
-  const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const servicio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const anon = llave('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
+  const servicio = llave('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
   const token = req.headers.get('Authorization') ?? '';
 
   // 1. ¿Quién llama? Se pregunta a Supabase con SU token; luego se revisa que sea administradora activa.
   const comoUsuario = createClient(url, anon, { global: { headers: { Authorization: token } } });
-  const { data: sesion } = await comoUsuario.auth.getUser();
+  const { data: sesion } = await comoUsuario.auth.getUser(token.replace(/^Bearer\s+/i, ''));
   if (!sesion?.user) return responder(401, { error: 'Sin sesión' });
   const { data: esAdmin } = await comoUsuario.rpc('es_administrador');
   if (esAdmin !== true) return responder(403, { error: 'Solo la administradora puede hacer esto' });

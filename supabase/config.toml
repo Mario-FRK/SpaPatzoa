@@ -1,0 +1,4 @@
+# La función comprueba ella misma quién llama (token + que sea administradora activa). La verificación
+# automática de la puerta de enlace solo entiende las llaves antiguas y rechazaría a las nuevas.
+[functions.admin-usuarios]
+verify_jwt = false

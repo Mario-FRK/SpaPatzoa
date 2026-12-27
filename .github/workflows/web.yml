@@ -1,0 +1,44 @@
+# Publica la web en GitHub Pages en cada push a main.
+name: Publicar web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6' # la misma de la computadora donde se desarrolla
+          channel: stable
+          cache: true
+      - name: Compilar
+        working-directory: app
+        # La URL y la llave "publishable" son públicas por diseño: viajan dentro del sitio. Lo que protege
+        # los datos es la seguridad por filas (db/07_rls.sql). La llave "secret" NUNCA va aquí.
+        run: >
+          flutter build web --release
+          --base-href "/${{ github.event.repository.name }}/"
+          --dart-define=SUPABASE_URL=https://phpyqnlxbrqsyyynnjym.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_YrXZcSMZE-VaUZ0chySnbg_RAoVU0xN
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

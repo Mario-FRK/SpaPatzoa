@@ -3,24 +3,34 @@
 Todo esto se hace UNA vez. Marca cada paso cuando lo termines; si algo falla, avísame con el mensaje exacto.
 
 ## A. Preparar la base (en el panel de Supabase)
-1. **SQL Editor** → corre, en orden, los archivos de `Spa/db/`: `01` … `08` (ver `db/README.md`).
+1. **SQL Editor** → corre, en orden, los archivos de `Spa/db/`: `01` … `10` (ver `db/README.md`).
+   En una base que ya tenía `01`–`08`, corre solo `09` y `10`.
    Uno por uno; si uno da error, no sigas.
 2. **Authentication → Users → Add user**: el correo y la contraseña de la administradora
-   (marca *Auto Confirm User*).
+   (marca *Auto Confirm User*). Y desactiva el registro público (*Allow new users to sign up*).
 3. **SQL Editor**: el `insert into public.perfiles ...` que viene en `db/README.md` (con ese mismo correo).
 4. (Opcional, para la demo) corre `db/demo/demo_mes.sql`.
 
 ## B. La función de usuarios
-Hace falta para crear cuentas desde la pantalla "Usuarios". Necesita la CLI de Supabase:
+Hace falta para crear cuentas desde la pantalla "Usuarios". Se corre desde la carpeta `Spa`, con la CLI de
+Supabase vía `npx` (instalarla con `npm install -g` no está soportado):
 ```bash
-npm install -g supabase
-supabase login
-supabase link --project-ref TU_REFERENCIA
-supabase functions deploy admin-usuarios
+npx supabase login
+npx supabase link --project-ref TU_REFERENCIA
+npx supabase functions deploy admin-usuarios
 ```
 `TU_REFERENCIA` es la parte de tu URL antes de `.supabase.co`. Es la única pieza que usa la llave secreta,
 y la pone Supabase por dentro: **no la copies a ningún lado**.
 Sin este paso todo funciona menos "Nuevo usuario" y "Nueva contraseña".
+
+### Si alguien olvida su contraseña
+- **Recepción:** la administradora le pone una nueva en "Usuarios".
+- **La administradora:** otra administradora se la cambia igual; si no hay otra, desde el SQL Editor:
+  `update auth.users set encrypted_password = extensions.crypt('CLAVE_NUEVA', extensions.gen_salt('bf'))
+  where email = 'correo@dominio.mx';` (conviene tener **dos** cuentas de administradora).
+
+No hay recuperación por correo: el envío incluido en Supabase es muy limitado y necesitaría un servidor de
+correo propio.
 
 ## C. Datos de conexión
 En Supabase: **Project Settings → API**. Necesitas dos datos y **solo esos dos**:
@@ -59,6 +69,6 @@ logo de Patzoa, sin barra del navegador.
   conexión es la prueba de verdad.
 - La vista en un iPhone físico: comprobada con pruebas automáticas del tamaño (393 y 440 px de ancho), no con
   un teléfono.
-- Datos compartidos entre dos dispositivos al mismo tiempo: la app lee al abrir y tras cada cambio propio; lo
-  que haga otra recepcionista aparece al recargar (no hay actualización en vivo todavía). La base sí evita que
+- Datos compartidos entre dos dispositivos al mismo tiempo: la app vuelve a leer cada
+  minuto (y al regresar a ella), así que lo de otra recepcionista tarda hasta un minuto en verse. La base sí evita que
   dos personas reserven la misma cabina.

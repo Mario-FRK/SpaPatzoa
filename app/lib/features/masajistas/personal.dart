@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/refrescable.dart';
+
 import '../../core/formato.dart';
 
 /// Qué hace la persona. El temazcal lo dirige alguien distinto a las masajistas.
@@ -111,10 +113,12 @@ final personalRepositoryProvider = Provider<PersonalRepository>(
   (ref) => PersonalRepositoryFalso(),
 );
 
-class PersonalNotifier extends AsyncNotifier<List<Personal>> {
+class PersonalNotifier extends AsyncNotifier<List<Personal>> with Refrescable<List<Personal>> {
   @override
-  Future<List<Personal>> build() =>
-      ref.read(personalRepositoryProvider).listar();
+  Future<List<Personal>> build() => leer();
+
+  @override
+  Future<List<Personal>> leer() => ref.read(personalRepositoryProvider).listar();
 
   Future<void> guardar(Personal persona) async {
     final repo = ref.read(personalRepositoryProvider);

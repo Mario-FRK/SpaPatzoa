@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_repository.dart';
+import '../datos.dart';
+import 'estado_datos.dart';
 
 class Destino {
   const Destino(
@@ -58,14 +62,67 @@ const destinos = [
 
 /// Marco común de las pantallas con sesión: barra superior y navegación lateral (tablet y
 /// escritorio) o inferior (teléfono), con los mismos destinos.
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.ubicacion, required this.child});
 
   final String ubicacion;
   final Widget child;
 
+  /// Cada cuánto se vuelve a leer lo que hayan capturado otros equipos.
+  static const cadaCuanto = Duration(seconds: 60);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
+  Timer? _reloj;
+  bool _leyendo = false;
+  bool _sinConexion = false;
+  bool _visible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _reloj = Timer.periodic(AppShell.cadaCuanto, (_) => _refrescar());
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Con la app en segundo plano no se gastan datos; al volver se lee de inmediato.
+    _visible = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+    if (state == AppLifecycleState.resumed) _refrescar();
+  }
+
+  Future<void> _refrescar() async {
+    if (!mounted || _leyendo || !_visible) return;
+    // Con un diálogo abierto no se cambian los datos debajo de quien está capturando.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _leyendo = true;
+    var fallo = false;
+    try {
+      await ref.read(sesionProvider.notifier).revalidar();
+      if (mounted && ref.read(sesionProvider) != null) await refrescarDatos(ref);
+    } catch (_) {
+      fallo = true;
+    } finally {
+      _leyendo = false;
+    }
+    if (mounted && fallo != _sinConexion) setState(() => _sinConexion = fallo);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ubicacion = widget.ubicacion;
+    final child = EstadoDatos(sinConexion: _sinConexion, onReintentar: _refrescar, child: widget.child);
     final perfil = ref.watch(sesionProvider);
     final ancho = MediaQuery.sizeOf(context).width;
     final lateral = ancho >= 720;

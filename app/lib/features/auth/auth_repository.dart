@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +17,11 @@ class CredencialesInvalidas implements Exception {
   String toString() => mensaje;
 }
 
+/// No se pudo preguntar al servidor (sin internet o caído). No significa que la cuenta ya no sirva.
+class SinConexion implements Exception {
+  const SinConexion();
+}
+
 /// Contrato de autenticación. La app solo conoce esta interfaz; hoy la cumple un repositorio
 /// falso en memoria y cuando exista el proyecto de Supabase se escribe la implementación real
 /// sin tocar ninguna pantalla.
@@ -22,6 +29,7 @@ abstract class AuthRepository {
   Future<Perfil> iniciarSesion(String usuario, String contrasena);
 
   /// Devuelve el perfil de una sesión guardada, o null si ya no existe (usuario dado de baja).
+  /// Lanza [SinConexion] si no hay forma de comprobarlo.
   Future<Perfil?> restaurar(String id);
   Future<void> cerrarSesion();
 }
@@ -70,19 +78,34 @@ final authRepositoryProvider = Provider<AuthRepository>(
 );
 
 /// Dónde se recuerda quién tenía la sesión abierta, para que recargar la página o reabrir la
-/// app no obligue a entrar de nuevo. Guarda SOLO el id del usuario, nunca la contraseña.
+/// app no obligue a entrar de nuevo. Guarda id, nombre y rol, nunca la contraseña.
 abstract class AlmacenSesion {
   String? leer();
+
+  /// Guardar null borra también el perfil recordado.
   Future<void> guardar(String? id);
+
+  /// Copia del perfil para poder abrir sin internet. Los permisos de verdad los pone la base.
+  Perfil? leerPerfil();
+  Future<void> guardarPerfil(Perfil perfil);
 }
 
 /// En memoria: es el valor por omisión y el que usan las pruebas.
 class AlmacenSesionMemoria implements AlmacenSesion {
   String? _id;
+  Perfil? _perfil;
   @override
   String? leer() => _id;
   @override
-  Future<void> guardar(String? id) async => _id = id;
+  Future<void> guardar(String? id) async {
+    _id = id;
+    if (id == null) _perfil = null;
+  }
+
+  @override
+  Perfil? leerPerfil() => _perfil;
+  @override
+  Future<void> guardarPerfil(Perfil perfil) async => _perfil = perfil;
 }
 
 /// En el dispositivo (localStorage en web, archivo en Windows, preferencias en Android).
@@ -90,6 +113,24 @@ class AlmacenSesionDispositivo implements AlmacenSesion {
   AlmacenSesionDispositivo(this._prefs);
   final SharedPreferences _prefs;
   static const _clave = 'sesion_id';
+  static const _clavePerfil = 'sesion_perfil';
+
+  @override
+  Perfil? leerPerfil() {
+    final texto = _prefs.getString(_clavePerfil);
+    if (texto == null) return null;
+    try {
+      final m = jsonDecode(texto) as Map<String, dynamic>;
+      return Perfil(id: m['id'] as String, nombre: m['nombre'] as String, rol: Rol.values.byName(m['rol'] as String));
+    } catch (_) {
+      return null; // Dato dañado o de una versión anterior: se vuelve a pedir el ingreso.
+    }
+  }
+
+  @override
+  Future<void> guardarPerfil(Perfil p) async {
+    await _prefs.setString(_clavePerfil, jsonEncode({'id': p.id, 'nombre': p.nombre, 'rol': p.rol.name}));
+  }
 
   @override
   String? leer() => _prefs.getString(_clave);
@@ -98,6 +139,7 @@ class AlmacenSesionDispositivo implements AlmacenSesion {
   Future<void> guardar(String? id) async {
     if (id == null) {
       await _prefs.remove(_clave);
+      await _prefs.remove(_clavePerfil);
     } else {
       await _prefs.setString(_clave, id);
     }
@@ -107,6 +149,25 @@ class AlmacenSesionDispositivo implements AlmacenSesion {
 final almacenSesionProvider = Provider<AlmacenSesion>(
   (ref) => AlmacenSesionMemoria(),
 );
+
+/// Quién sigue dentro al abrir la app. Sin internet NO se cierra la sesión: se usa el perfil recordado.
+Future<Perfil?> recuperarSesion(AuthRepository repo, AlmacenSesion almacen) async {
+  final id = almacen.leer();
+  if (id == null) return null;
+  try {
+    final perfil = await repo.restaurar(id);
+    if (perfil == null) {
+      // Alguien que ya no existe o fue desactivado: se limpia, no se deja colgado.
+      await almacen.guardar(null);
+    } else {
+      await almacen.guardarPerfil(perfil);
+    }
+    return perfil;
+  } on SinConexion {
+    final recordado = almacen.leerPerfil();
+    return recordado?.id == id ? recordado : null;
+  }
+}
 
 /// Perfil recuperado al arrancar (lo resuelve `main` antes de dibujar nada, para que el
 /// router no muestre un instante la pantalla de ingreso a quien ya tenía sesión).
@@ -123,11 +184,29 @@ class SesionNotifier extends Notifier<Perfil?> {
         .read(authRepositoryProvider)
         .iniciarSesion(usuario, contrasena);
     await ref.read(almacenSesionProvider).guardar(perfil.id);
+    await ref.read(almacenSesionProvider).guardarPerfil(perfil);
     state = perfil;
   }
 
+  /// Vuelve a comprobar la cuenta con la app abierta: desactivarla la saca, cambiar el rol se nota.
+  Future<void> revalidar() async {
+    final actual = state;
+    if (actual == null) return;
+    final perfil = await ref.read(authRepositoryProvider).restaurar(actual.id);
+    if (state?.id != actual.id) return;
+    if (perfil == null) return cerrar();
+    if (perfil.nombre != actual.nombre || perfil.rol != actual.rol) {
+      await ref.read(almacenSesionProvider).guardarPerfil(perfil);
+      state = perfil;
+    }
+  }
+
   Future<void> cerrar() async {
-    await ref.read(authRepositoryProvider).cerrarSesion();
+    try {
+      await ref.read(authRepositoryProvider).cerrarSesion();
+    } catch (_) {
+      // Sin red el servidor no se entera, pero en este equipo la sesión se cierra igual.
+    }
     await ref.read(almacenSesionProvider).guardar(null);
     state = null;
   }

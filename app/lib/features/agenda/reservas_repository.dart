@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/refrescable.dart';
+
 import '../cabinas/cabinas.dart';
 import '../clientes/clientes.dart';
 import '../masajistas/personal.dart';
@@ -173,9 +175,12 @@ final reservasRepositoryProvider = Provider<ReservasRepository>((ref) {
   );
 });
 
-class ReservasNotifier extends AsyncNotifier<List<Reserva>> {
+class ReservasNotifier extends AsyncNotifier<List<Reserva>> with Refrescable<List<Reserva>> {
   @override
-  Future<List<Reserva>> build() => ref.read(reservasRepositoryProvider).listar();
+  Future<List<Reserva>> build() => leer();
+
+  @override
+  Future<List<Reserva>> leer() => ref.read(reservasRepositoryProvider).listar();
 
   Future<void> guardar(Reserva reserva) async {
     final repo = ref.read(reservasRepositoryProvider);

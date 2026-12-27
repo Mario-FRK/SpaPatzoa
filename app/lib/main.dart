@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/env.dart';
+import 'core/datos.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/acceso_supabase.dart';
 import 'core/supabase/catalogo_supabase.dart';
@@ -35,10 +36,7 @@ Future<void> main() async {
   final AuthRepository repo = c == null
       ? AuthRepositoryFalso()
       : AuthRepositorySupabase(c);
-  final id = almacen.leer();
-  final perfil = id == null ? null : await repo.restaurar(id);
-  // Una sesión guardada de alguien que ya no existe se limpia, no se deja colgada.
-  if (id != null && perfil == null) await almacen.guardar(null);
+  final perfil = await recuperarSesion(repo, almacen);
 
   runApp(
     ProviderScope(
@@ -80,6 +78,7 @@ class PatzoaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(limpiezaPorCuentaProvider);
     return MaterialApp.router(
       title: 'Patzoa',
       debugShowCheckedModeBanner: false,
